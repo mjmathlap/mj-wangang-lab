@@ -348,6 +348,8 @@ h1.page-title{margin:0;font-size:28px;line-height:1.25;font-weight:800;letter-sp
 .week-cell .dd{font-size:10.5px;color:var(--faint);margin-top:1px;font-weight:700}
 .week-cell .hh{margin-top:6px;font-weight:800;font-size:14.5px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .week-cell.today{outline:2px solid var(--blue);background:#f5f9ff}
+.week-cell.dark .wd,.week-cell.dark .hh{color:#fff}
+.week-cell.dark .dd{color:rgba(255,255,255,.82)}
 .week-cell .hh.none{color:var(--faint);font-weight:700}
 .upload-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:2px dashed #c9d4e8;border-radius:20px;background:#f6f9ff;padding:20px 16px;cursor:pointer;text-align:center;margin-top:6px}
 .upload-drop b{font-size:16px;font-weight:800;color:#1b64da}
@@ -526,6 +528,7 @@ function makeState() {
     week: week,
     retakes: [],
     uploaded: [],
+    pidSeq: 1,
     lastUpload: { url: ASSETS[2], title: "[확통] 개념원리 p114~141 모두 풀기", fresh: false },
     notes: [
       { id: "n1", kind: "note1", title: "개념원리 확률과통계 오답노트", meta: "12/18 · 12문항 · 다시 풀기" },
@@ -538,15 +541,16 @@ function makeState() {
 function myTodayTasks() {
   return state.tasks.filter(function (t) { return !t.date || t.date === TODAY_S; });
 }
+function taskPhotoKey(taskId, idx) { return "t:" + taskId + ":" + idx; }
 function allPhotos() {
   const out = [];
   state.tasks.forEach(function (t) {
     (t.photos || []).forEach(function (u, i) {
-      out.push({ url: u, title: t.title, taskId: t.id, photoIdx: i });
+      out.push({ key: taskPhotoKey(t.id, i), url: u, title: t.title, taskId: t.id, photoIdx: i });
     });
   });
   state.uploaded.forEach(function (x, i) {
-    out.push({ url: x.url, title: x.title || "인증 사진", uploadedIdx: i });
+    out.push({ key: "u:" + x.pid, url: x.url, title: x.title || "인증 사진", uploadedIdx: i, pid: x.pid });
   });
   return out;
 }
@@ -626,9 +630,9 @@ function thumbHtml(url, delAttr, isRetake) {
 }
 function retakeBoxHtml() {
   const photos = allPhotos();
-  const items = state.retakes.map(function (u) {
-    const p = photos.filter(function (x) { return x.url === u; })[0] || { title: "인증 사진" };
-    return '<div class="retake-item"><img src="' + esc(u) + '" alt="다시 올려야 하는 사진">'
+  const items = state.retakes.map(function (key) {
+    const p = photos.filter(function (x) { return x.key === key; })[0] || { title: "인증 사진", url: "" };
+    return '<div class="retake-item"><img src="' + esc(p.url) + '" alt="다시 올려야 하는 사진">'
       + '<span class="grow">' + esc(p.title) + '<small>사진이 잘 안 보여요 · 다시 올려주세요</small></span>'
       + '<button type="button" class="upload-btn" data-goto-upload="1">📷 다시 올리기</button></div>';
   }).join("");
@@ -702,9 +706,9 @@ function renderStudentStep1() {
       ? "🎉 <b>" + tasks.length + "개 중 " + done + "개 완료!</b> 오늘 미션 올클리어!"
       : "<b>" + tasks.length + "개 중 " + done + "개 완료</b> · " + (tasks.length - done) + "개 남았어요");
   const items = tasks.map(function (t) {
-    const retake = (t.photos || []).some(function (u) { return state.retakes.indexOf(u) >= 0; });
+    const retake = (t.photos || []).some(function (u, i) { return state.retakes.indexOf(taskPhotoKey(t.id, i)) >= 0; });
     const thumbs = (t.photos || []).map(function (u, i) {
-      return thumbHtml(u, 'data-del-task="' + esc(t.id) + '" data-del-idx="' + i + '"', state.retakes.indexOf(u) >= 0);
+      return thumbHtml(u, 'data-del-task="' + esc(t.id) + '" data-del-idx="' + i + '"', state.retakes.indexOf(taskPhotoKey(t.id, i)) >= 0);
     }).join("");
     return '<div class="task-wrap"><label class="task' + (t.done ? " done" : "") + '">'
       + '<input type="checkbox" data-task="' + esc(t.id) + '"' + (t.done ? " checked" : "") + ">"
@@ -750,7 +754,7 @@ function renderStudentStep3() {
       const delAttr = p.uploadedIdx != null
         ? 'data-del-upload="' + p.uploadedIdx + '"'
         : 'data-del-task="' + esc(p.taskId) + '" data-del-idx="' + p.photoIdx + '"';
-      return thumbHtml(p.url, delAttr, state.retakes.indexOf(p.url) >= 0);
+      return thumbHtml(p.url, delAttr, state.retakes.indexOf(p.key) >= 0);
     }).join("") + "</div>"
     : '<p class="empty">아직 올린 인증 사진이 없어요.</p>';
   const preview = state.lastUpload
@@ -788,11 +792,11 @@ function teacherPhotoGrid() {
   if (!photos.length) return '<p class="empty">아직 인증 사진이 없어요.</p>';
   return '<div class="day-line" style="margin-top:4px">오늘(' + md(TODAY) + ") · " + photos.length + "장</div>"
     + '<div class="photo-grid">' + photos.map(function (p) {
-      const on = state.retakes.indexOf(p.url) >= 0;
+      const on = state.retakes.indexOf(p.key) >= 0;
       return '<div class="photo-wrap"><a class="photo-item" href="' + esc(p.url) + '" data-photo-open="' + esc(p.url) + '">'
         + '<img src="' + esc(p.url) + '" alt="인증 사진" loading="lazy">'
         + '<span class="photo-meta"><small>' + esc(p.title) + "</small></span></a>"
-        + '<button type="button" class="photo-retake' + (on ? " on" : "") + '" data-retake="' + esc(p.url) + '">'
+        + '<button type="button" class="photo-retake' + (on ? " on" : "") + '" data-retake="' + esc(p.key) + '">'
         + (on ? "⚠️ 다시 올리기 표시 중 · 눌러서 해제" : "안 보일 때만 눌러 다시 올리기 요청") + "</button></div>";
     }).join("") + "</div>";
 }
@@ -809,11 +813,12 @@ function renderTeacher() {
     const mins = isToday ? state.todayMin : w.mins;
     const h = mins / 60;
     let style = "background:#f2f4f6";
+    let dark = false;
     if (h > 0 && h < 2) style = "background:#e3ecfd";
     else if (h >= 2 && h < 3) style = "background:#a9c6fb";
-    else if (h >= 3 && h < 4) style = "background:#5b8cff;color:#fff";
-    else if (h >= 4) style = "background:#6a5cff;color:#fff";
-    return '<div class="week-cell' + (isToday ? " today" : "") + '" style="' + style + '">'
+    else if (h >= 3 && h < 4) { style = "background:#3566dd"; dark = true; }
+    else if (h >= 4) { style = "background:#5b4bd6"; dark = true; }
+    return '<div class="week-cell' + (isToday ? " today" : "") + (dark ? " dark" : "") + '" style="' + style + '">'
       + '<div class="wd">' + (isToday ? "오늘" : DAY_KO[dt.getDay()]) + "</div>"
       + '<div class="dd">' + (dt.getMonth() + 1) + "/" + dt.getDate() + "</div>"
       + '<div class="hh' + (h <= 0 ? " none" : "") + '">' + (h > 0 ? h.toFixed(1) + "h" : "-") + "</div></div>";
@@ -822,7 +827,7 @@ function renderTeacher() {
 
   const rows = total ? tasks.map(function (t) {
     const pc = (t.photos || []).length;
-    const rc = (t.photos || []).filter(function (u) { return state.retakes.indexOf(u) >= 0; }).length;
+    const rc = (t.photos || []).filter(function (u, i) { return state.retakes.indexOf(taskPhotoKey(t.id, i)) >= 0; }).length;
     return '<div class="ttask' + (t.done ? " done" : "") + '">'
       + '<input type="checkbox" class="check" data-ttask="' + esc(t.id) + '"' + (t.done ? " checked" : "") + ' aria-label="' + esc(t.title) + '">'
       + '<div class="tmain"><div class="ttl">' + esc(t.title) + "</div>"
@@ -919,7 +924,7 @@ async function handleStep3Upload(files) {
   for (let i = 0; i < arr.length; i++) {
     try {
       const url = await readAndCompress(arr[i]);
-      state.uploaded.push({ url: url, date: TODAY_S, title: "오늘 인증 사진" });
+      state.uploaded.push({ url: url, pid: "up" + (state.pidSeq++), date: TODAY_S, title: "오늘 인증 사진" });
       last = url; ok++;
     } catch (e) {}
   }
@@ -932,7 +937,7 @@ async function handleStep3Upload(files) {
   showToast("📷 인증 사진 " + ok + "장을 올렸어요");
 }
 function addSamplePhoto(url) {
-  state.uploaded.push({ url: url, date: TODAY_S, title: "오늘 인증 사진" });
+  state.uploaded.push({ url: url, pid: "up" + (state.pidSeq++), date: TODAY_S, title: "오늘 인증 사진" });
   state.lastUpload = { url: url, title: "오늘 인증 사진", fresh: true };
   state.retakes = [];
   renderMain();
@@ -945,7 +950,14 @@ function delTaskPhoto(taskId, idx) {
   if (!t) return;
   const u = t.photos[idx];
   t.photos.splice(idx, 1);
-  state.retakes = state.retakes.filter(function (x) { return x !== u; });
+  const prefix = "t:" + taskId + ":";
+  state.retakes = state.retakes.map(function (k) {
+    if (k.indexOf(prefix) !== 0) return k;
+    const n = Number(k.slice(prefix.length));
+    if (n === idx) return null;
+    if (n > idx) return prefix + (n - 1);
+    return k;
+  }).filter(Boolean);
   if (state.lastUpload && state.lastUpload.url === u) state.lastUpload = null;
   renderMain();
   showToast("사진을 삭제했어요");
@@ -954,7 +966,7 @@ function delUploaded(idx) {
   const u = state.uploaded[idx];
   if (!u) return;
   state.uploaded.splice(idx, 1);
-  state.retakes = state.retakes.filter(function (x) { return x !== u.url; });
+  state.retakes = state.retakes.filter(function (k) { return k !== "u:" + u.pid; });
   if (state.lastUpload && state.lastUpload.url === u.url) state.lastUpload = null;
   renderMain();
   showToast("사진을 삭제했어요");
