@@ -11,7 +11,21 @@ iframe{width:390px;height:844px;border:0;border-radius:20px;background:#fff;box-
 <figure><figcaption>③ 타이머 진행 (전체화면 집중)</figcaption><iframe id="f3" src="./?m=3"></iframe></figure>
 <figure><figcaption>④ 목표 완료</figcaption><iframe id="f4" src="./?fast=1&m=4"></iframe></figure>
 <script>
-function ready(id, fn){ var fr = document.getElementById(id); fr.addEventListener('load', function(){ setTimeout(function(){ try{ fn(fr.contentWindow, fr.contentDocument); }catch(e){ document.title = 'ERR ' + e; } }, 400); }); }
+function ready(id, fn){
+  var fr = document.getElementById(id);
+  var done = false;
+  function go(){ if (done) return; done = true; try { fn(fr.contentWindow, fr.contentDocument); } catch(e) { document.title = 'ERR ' + e; } }
+  function check(){
+    try {
+      var d = fr.contentDocument;
+      if (d && d.readyState === 'complete' && d.querySelector('[data-act="start"]')) { setTimeout(go, 300); return true; }
+    } catch(e) {}
+    return false;
+  }
+  if (check()) return;
+  fr.addEventListener('load', function(){ setTimeout(go, 300); });
+  var n = 0, iv = setInterval(function(){ if (check() || ++n > 60) clearInterval(iv); }, 200);
+}
 ready('f2', function(w,d){ var t = d.querySelector('[data-dcard="tasks"]'); w.scrollTo(0, t.offsetTop - 12); });
 ready('f3', function(w,d){ var c = d.querySelector('[data-act="menuPick"]'); if(c) c.click(); var s = d.querySelector('[data-act="start"]'); if(s) s.click(); });
 ready('f4', function(w,d){ var s = d.querySelector('[data-act="start"]'); if(s) s.click(); w.setTimeout(function(){ for(var i=0;i<25;i++) w.tickTimer(); }, 400); });
