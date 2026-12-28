@@ -31,7 +31,7 @@ button,input{font-family:inherit}
 .wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
 input[type=file]{display:none}
 
-/* 상단 데모 바 */
+/* 상단 머리띠 바 */
 .demobar{position:sticky;top:0;z-index:300;background:rgba(255,253,248,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .demobar-inner{max-width:760px;margin:0 auto;padding:9px 14px;display:flex;align-items:center;gap:10px}
 .demobar-brand{font-size:14px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
@@ -403,9 +403,8 @@ body.fs-lock{overflow:hidden}
 "use strict";
 /* ============================================================
    MJ수학 완강랩 도장판 · 초기 타이머판 (촬영용)
-   - 12/13~12/17 초기판(맨 위 큰 뽀모도로 타이머 + 오늘의 일일과제 + 인증 사진) 재현
-   - 실제 운영 서버(Supabase/구글시트)와 연결하지 않는 완전 독립 메모리 데모
-   - 새로고침하거나 [↺ 초기화]를 누르면 처음 상태로 돌아갑니다.
+   - 맨 위 큰 뽀모도로 타이머 + 오늘의 일일과제 + 인증 사진
+   - 화면 안에서만 움직이는 독립 구성 — 새로고침하거나 [↺ 초기화]를 누르면 처음 상태로 돌아갑니다.
    - 학생 이름은 가명(김O성)으로만 표시합니다.
    ============================================================ */
 const QS = new URLSearchParams(location.search);
@@ -448,7 +447,7 @@ function minsLabel(m) {
   return h + "시간" + (mm ? " " + mm + "분" : "");
 }
 
-/* ---------- 상태 (완전 독립 메모리) ---------- */
+/* ---------- 상태 (화면 안에서만 쓰는 값) ---------- */
 function makeTimer() {
   return {
     phase: "idle", target: 1500, remain: 1500, running: false, focusSec: 0,
