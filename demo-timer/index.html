@@ -223,7 +223,7 @@ h1 small{font-weight:700;color:var(--muted);font-size:13px;letter-spacing:0}
 .mchip.on{background:var(--gold);border-color:var(--gold);color:#fff}
 .mchip[disabled]{opacity:.55;cursor:default}
 .flog-row{align-items:flex-start;margin-top:10px}
-.flog{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.55}
+.flog{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.55;word-break:keep-all}
 .fmenu{color:var(--accent);font-weight:900}
 
 /* ---------- 집중 전체화면 모드 (타이머가 돌 때 화면 전체에 타이머만) ---------- */
@@ -332,20 +332,34 @@ body.fs-lock{overflow:hidden}
 .tcard{padding:10px 13px 11px}
 
 @media(max-width:560px){
-  .wrap{padding:12px 12px calc(36px + env(safe-area-inset-bottom))}
-  .demobar-inner{padding:8px 12px}
+  .wrap{padding:10px 12px calc(36px + env(safe-area-inset-bottom))}
+  .demobar-inner{padding:6px 12px}
   .demobar-brand{font-size:13px}
-  .demobar .reset{font-size:12px;padding:7px 11px;min-height:36px}
-  .hero{padding:15px 14px 13px}
-  h1{font-size:20px}
-  .daysum{font-size:13px;gap:4px 6px}
-  .daysum b{font-size:17px}
-  .daynav{margin:10px 0 8px}
+  .demobar .reset{font-size:12px;padding:6px 11px;min-height:34px}
+  .hero{padding:12px 12px 10px}
+  .kicker{font-size:11px}
+  h1{font-size:19px}
+  .daysum{font-size:12.5px;gap:4px 6px;margin-top:6px}
+  .daysum b{font-size:16px}
+  .daynav{margin:8px 0 6px}
   .daynav .dn-mid b{font-size:15px}
-  .tcard{padding:11px 12px}
+  .tcard{padding:10px 11px 11px;margin-bottom:8px}
   .pomo-top .ph{font-size:12.5px}
-  .tt-wrap:not(.ff-wrap) .tt-dial{width:200px;height:200px}
-  .pomo-time{font-size:46px}
+  .tt-wrap{margin:3px 0 0}
+  .tt-wrap:not(.ff-wrap) .tt-dial{width:178px;height:178px}
+  .pomo-time{font-size:44px}
+  .pomo-presets{gap:6px;margin:7px 0 2px}
+  .pchip{font-size:13px;min-height:40px;padding:8px 3px}
+  .pomo-set{gap:6px;margin:7px 0 2px}
+  .pomo-set .cbtn{font-size:13px;padding:7px 12px;min-height:38px}
+  .pomo-set .cnum{font-size:18px;padding:3px 2px}
+  .pomo-hint{font-size:10.5px;margin-top:1px}
+  .pomo-menu{margin:5px 0 2px}
+  .pomo-menu .minput{padding:8px 11px;font-size:14.5px}
+  .mchips{gap:4px;margin-top:4px}
+  .mchip{font-size:11.5px;padding:4px 9px;min-height:28px}
+  .pomo-meta{font-size:12.5px;margin-bottom:3px}
+  .pomo-btns{margin-top:6px}
   .pomo-btns .btn{font-size:14px}
   .ff-time{font-size:56px}
 }
