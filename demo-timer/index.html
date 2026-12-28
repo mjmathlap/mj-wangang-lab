@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>⏱️ 촬영용 데모 도장판 (초기 타이머판)</title>
+<meta name="theme-color" content="#fffdf8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MJ 도장판">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2246%22%20fill%3D%22%23fffdf8%22%20stroke%3D%22%23c2761a%22%20stroke-width%3D%226%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2234%22%20fill%3D%22%23ef4444%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%225%22%20fill%3D%22%23fffdf8%22%2F%3E%3C%2Fsvg%3E">
+<style>
+/* ===== MJ수학 완강랩 도장판 · 초기 타이머판 (촬영용) ===== */
+:root{
+  --bg:#f5f2ea; --paper:#fffdf8; --paper-2:#efeadf; --ink:#1d2330; --muted:#6e7582;
+  --line:#e3dbcc; --accent:#2457f5; --accent-soft:#e8eeff; --on:#14a05c; --on-soft:#e2f6ea;
+  --over:#0b7a43; --reject:#d92d20; --reject-soft:#fee4e2; --gold:#c2761a;
+  --shadow:0 6px 18px rgba(28,34,46,.07); --radius:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);overflow-x:hidden;max-width:100%}
+img,canvas{max-width:100%}
+body{
+  font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",sans-serif;
+  line-height:1.45;font-size:15px;-webkit-text-size-adjust:100%;
+}
+button,input{font-family:inherit}
+.spacer{flex:1}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+input[type=file]{display:none}
+
+/* 상단 데모 바 */
+.demobar{position:sticky;top:0;z-index:300;background:rgba(255,253,248,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.demobar-inner{max-width:760px;margin:0 auto;padding:9px 14px;display:flex;align-items:center;gap:10px}
+.demobar-brand{font-size:14px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
+.demobar-brand span{color:var(--gold)}
+.demobar .reset{min-height:38px;padding:7px 13px;border-radius:999px;background:var(--paper);border:1.5px solid var(--line);font-size:12.5px;font-weight:800;color:var(--muted);white-space:nowrap;cursor:pointer;transition:transform .1s ease}
+.demobar .reset:active{transform:scale(.95)}
+
+/* 상단 헤더 */
+.hero{
+  position:relative;overflow:hidden;
+  background:var(--paper);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:16px 16px 14px;
+}
+.hero::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,#bfe6cf,#28b46e,#0b7a43)}
+.kicker{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+h1{margin:2px 0 0;font-size:21px;letter-spacing:-.02em}
+h1 small{font-weight:700;color:var(--muted);font-size:13px;letter-spacing:0}
+
+/* 날짜 */
+.daynav{display:flex;align-items:center;gap:8px;margin:12px 0 10px}
+.daynav .dn-mid{flex:1 1 auto;min-width:0;text-align:center}
+.daynav .dn-mid b{display:block;font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.daynav .dn-mid b .dn-today{
+  display:inline-block;font-size:10.5px;font-weight:900;color:#fff;background:var(--on);
+  border-radius:999px;padding:1px 7px;vertical-align:2px;margin-left:5px;
+}
+.daysum{margin-top:10px;display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.daysum b{font-size:18px;font-weight:900}
+.daysum .sep{color:var(--muted);font-weight:700}
+.daysum em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--muted)}
+.daysum .dchip{font-size:10.5px;font-weight:900;border-radius:999px;padding:3px 8px;background:var(--on-soft);color:var(--on)}
+.daysum .dchip.streak{background:#fff1d6;color:var(--gold)}
+
+/* 날짜 카드 (하루 원페이지) */
+.tcard{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 13px;margin-bottom:10px}
+.tcard.today{border-color:var(--on);box-shadow:0 0 0 2px var(--on-soft),var(--shadow)}
+.dc-h{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
+.dc-h .dc-t{font-size:14.5px;font-weight:900}
+.dc-h .spacer{flex:1}
+.tcount{font-size:11.5px;font-weight:900;color:var(--muted);background:var(--paper-2);border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.tcount.all{background:var(--on-soft);color:var(--on)}
+.tlist{display:flex;flex-direction:column}
+.titem{display:flex;align-items:flex-start;gap:9px;padding:9px 2px;border-top:1px dashed var(--line)}
+.titem:first-child{border-top:none}
+.titem label{display:flex;align-items:flex-start;gap:10px;flex:1 1 auto;min-width:0;cursor:pointer;min-height:30px}
+.titem input[type=checkbox]{flex:0 0 auto;width:23px;height:23px;margin:0;accent-color:var(--on);cursor:pointer}
+.ttext{font-size:14.5px;font-weight:700;line-height:1.4;word-break:break-word}
+.titem.done .ttext{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.titem.done .ttext::after{content:" ✓";color:var(--on);text-decoration:none;display:inline-block}
+.tempty{font-size:12.5px;color:var(--muted);padding:6px 2px 4px}
+
+/* 행 · 버튼 · 메모 · 사진 */
+.row{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.btn{
+  appearance:none;font-family:inherit;font-size:12.5px;font-weight:800;
+  border-radius:10px;padding:7px 11px;cursor:pointer;border:1.5px solid var(--line);
+  background:var(--paper-2);color:var(--ink);display:inline-flex;align-items:center;gap:5px;
+  transition:transform .1s ease;
+}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.photo{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.btn.danger{border-color:var(--reject);color:var(--reject);background:var(--reject-soft)}
+.btn.ghost{background:transparent}
+.btn[disabled]{opacity:.5;cursor:default}
+.memo{flex:1 1 150px;min-width:120px;font-family:inherit;font-size:13.5px;padding:10px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper-2);color:var(--ink)}
+.memo:focus{outline:none;border-color:var(--accent)}
+.readonly{font-size:12.5px;color:var(--muted);flex:1 1 150px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.thumbwrap{position:relative;display:inline-block;line-height:0}
+.thumbbtn{border:none;background:none;padding:0;margin:0;line-height:0;cursor:zoom-in;border-radius:10px}
+.thumb{width:62px;height:62px;border-radius:10px;object-fit:cover;border:1px solid var(--line);background:var(--paper-2);display:block}
+.rmbtn{
+  position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:999px;border:none;
+  background:var(--reject);color:#fff;font-size:11px;font-weight:900;line-height:22px;padding:0;
+  cursor:pointer;font-family:inherit;
+}
+.sample-row{flex:1 1 100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.sample-row .lbl{font-size:11.5px;font-weight:800;color:var(--muted)}
+.sample-thumb{border:2px solid #fff;border-radius:10px;padding:0;width:46px;height:46px;overflow:hidden;box-shadow:0 2px 8px rgba(28,34,46,.16);background:var(--paper-2);flex:none;cursor:pointer;min-height:0}
+.sample-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.phint{flex:1 1 100%;font-size:10.5px;line-height:1.45;color:var(--muted);font-weight:700;margin-top:2px}
+.savebar{display:flex;align-items:center;gap:10px;margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
+.sync{flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:700;color:var(--muted)}
+.sync.warn{color:var(--gold)}
+.sync.ok{color:var(--on)}
+.savebtn{flex:0 0 auto;min-width:104px;justify-content:center;font-size:13px;padding:9px 14px}
+.savebtn.dirty{box-shadow:0 4px 12px rgba(36,87,245,.28)}
+
+/* 책상 타이머 (뽀모도로) */
+.pomo{margin:10px 0 2px;border:1px solid var(--line);background:var(--paper-2);border-radius:14px;padding:10px 12px}
+.tcard .pomo{border:none;background:transparent;padding:0;margin:8px 0 0}
+.pomo-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pomo-top .ph{font-size:12.5px;font-weight:900;color:var(--gold)}
+.pomo-top .pstate{font-size:10.5px;font-weight:800;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.pomo-time{font-size:38px;font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-align:center;margin:0}
+.pomo-time.break{color:var(--on)}
+.pomo-time.idle{color:var(--muted)}
+.pomo-meta{text-align:center;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:7px}
+.pomo-meta b{color:var(--ink)}
+.pomo-btns{display:flex;gap:6px}
+.pomo-btns .btn{flex:1 1 0;justify-content:center;font-size:12.5px;padding:8px 4px}
+.pomo-msg{font-size:11px;color:var(--gold);font-weight:700;text-align:center;margin-top:7px;line-height:1.5}
+.pomo-msg .msgrow{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.pomo-presets{display:flex;gap:6px;justify-content:center;margin:8px 0 2px}
+.pchip{
+  flex:1 1 0;border:1.5px solid var(--line);background:var(--paper);color:var(--muted);
+  border-radius:999px;padding:6px 4px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;
+}
+.pchip.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.pchip[disabled]{opacity:.55;cursor:default}
+
+/* 타이머 시간 직접 설정 (1분 단위) */
+.pomo-set{display:flex;align-items:center;justify-content:center;gap:6px;margin:9px 0 2px}
+.pomo-set .cbtn{
+  flex:0 0 auto;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);
+  border-radius:10px;padding:7px 9px;font-family:inherit;font-size:12px;font-weight:900;
+  cursor:pointer;font-variant-numeric:tabular-nums;transition:transform .1s ease;
+}
+.pomo-set .cbtn:active{transform:scale(.95)}
+.pomo-set .cnum{
+  flex:0 1 92px;min-width:60px;width:92px;text-align:center;
+  font-family:inherit;font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;
+  padding:4px 2px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);
+  -moz-appearance:textfield;appearance:textfield;
+}
+.pomo-set .cnum::-webkit-outer-spin-button,.pomo-set .cnum::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pomo-set .cnum:focus{outline:none;border-color:var(--gold)}
+.pomo-set .cbtn[disabled],.pomo-set .cnum[disabled]{opacity:.5;cursor:default}
+.pomo-set .cunit{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--muted)}
+.pomo-hint{text-align:center;font-size:10.5px;color:var(--muted);font-weight:700;margin-top:3px}
+
+/* 타임타이머(빨간 원판) 시계 */
+.tt-wrap{display:flex;justify-content:center;margin:12px 0 2px}
+.tt-dial{width:208px;height:208px;max-width:74vw;display:block}
+.tt-face{fill:#fffdf8;stroke:#ded5c4;stroke-width:2}
+.tt-track{fill:#fffdf8;stroke:#ece5d6;stroke-width:1}
+.tt-sector{fill:#ef4444}
+.tt-sector.break{fill:#10b981}
+.tt-tick{stroke:#c3bbab;stroke-width:2;stroke-linecap:round}
+.tt-tick.major{stroke:#8b8474;stroke-width:2.6}
+.tt-hub{fill:#fffdf8;stroke:#c3bbab;stroke-width:2.2}
+
+/* 끝났을 때 알람 */
+.pomo.alarm{border-color:var(--reject);animation:pomoPulse .9s ease-in-out infinite}
+.pomo.alarm-soft{border-color:var(--reject);animation:pomoPulseSoft .9s ease-in-out 3}
+@keyframes pomoPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(217,45,32,0);background:var(--paper-2)}
+  50%{box-shadow:0 0 0 6px rgba(217,45,32,.45);background:rgba(217,45,32,.16)}
+}
+@keyframes pomoPulseSoft{
+  0%,100%{box-shadow:0 0 0 0 rgba(217,45,32,0)}
+  50%{box-shadow:0 0 0 4px rgba(217,45,32,.3)}
+}
+.pomo.alarm .tt-face,.pomo.alarm-soft .tt-face,
+.focus-fs.alarm .tt-face,.focus-fs.alarm-soft .tt-face{animation:dialPulse .9s ease-in-out infinite}
+@keyframes dialPulse{
+  0%,100%{stroke:#ded5c4;stroke-width:2}
+  50%{stroke:#ef4444;stroke-width:5}
+}
+.alarmrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0 1px}
+.alarmrow .alab{font-size:10.5px;font-weight:900;color:var(--muted)}
+.achip{
+  border:1.5px solid var(--line);background:var(--paper);color:var(--muted);
+  border-radius:999px;padding:5px 10px;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;
+  transition:transform .1s ease;
+}
+.achip:active{transform:scale(.95)}
+.achip.on{background:var(--reject);border-color:var(--reject);color:#fff}
+
+/* 이번 시간 공부 메뉴 */
+.pomo-menu{margin:10px 0 2px}
+.pomo-menu .mlab{display:block;font-size:10.5px;font-weight:900;letter-spacing:.01em;color:var(--muted);margin-bottom:4px}
+.pomo-menu .mlab em{font-style:normal;font-weight:700}
+.pomo-menu .minput{
+  width:100%;min-width:0;font-family:inherit;font-size:13px;padding:8px 10px;
+  border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);
+}
+.pomo-menu .minput:focus{outline:none;border-color:var(--gold)}
+.pomo-menu .minput[disabled]{opacity:.7}
+.mchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.mchip{
+  border:1.5px solid var(--line);background:var(--paper);color:var(--muted);
+  border-radius:999px;padding:4px 9px;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;
+}
+.mchip.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.mchip[disabled]{opacity:.55;cursor:default}
+.flog-row{align-items:flex-start;margin-top:10px}
+.flog{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.55}
+.fmenu{color:var(--accent);font-weight:900}
+
+/* ---------- 집중 전체화면 모드 (타이머가 돌 때 화면 전체에 타이머만) ---------- */
+body.fs-lock{overflow:hidden}
+.focus-fs{
+  position:fixed;inset:0;z-index:9999;box-sizing:border-box;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background:radial-gradient(92% 52% at 50% 10%,rgba(239,68,68,.10),rgba(239,68,68,0) 70%),var(--bg);
+  border:3px solid transparent;overflow-y:auto;overscroll-behavior:contain;
+}
+.focus-fs.is-break{background:radial-gradient(92% 52% at 50% 10%,rgba(16,185,129,.16),rgba(16,185,129,0) 70%),var(--bg)}
+.focus-fs.is-done{background:radial-gradient(92% 52% at 50% 10%,rgba(36,87,245,.12),rgba(36,87,245,0) 70%),var(--bg)}
+.ff-inner{width:100%;max-width:400px;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.ff-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px}
+.ff-name{font-size:15px;font-weight:900}
+.ff-state{font-size:11.5px;font-weight:900;border-radius:999px;padding:3px 10px;background:var(--paper-2);color:var(--muted)}
+.ff-state.focus{background:rgba(239,68,68,.14);color:#d92d20}
+.ff-state.break{background:var(--on-soft);color:var(--on)}
+.ff-state.done{background:var(--accent-soft);color:var(--accent)}
+.ff-state.pause{background:var(--paper-2);color:var(--gold)}
+.ff-alarm{border:none;background:transparent;font-family:inherit;font-size:11px;font-weight:800;color:var(--muted);padding:2px 4px;cursor:pointer}
+.ff-menu{max-width:100%;font-size:13px;font-weight:800;color:var(--accent);word-break:break-word}
+.tt-wrap.ff-wrap{margin:2px 0 0}
+.ff-dial{width:252px;height:252px;max-width:min(68vw,252px);max-height:min(68vw,252px);display:block}
+.ff-time{font-size:56px;font-weight:900;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+.ff-time.break{color:var(--on)}
+.ff-time.done{color:var(--accent)}
+.ff-time.idle{color:var(--muted)}
+.ff-meta{font-size:12.5px;font-weight:800;color:var(--muted)}
+.ff-meta b{color:var(--ink)}
+.ff-msg{font-size:12.5px;font-weight:800;line-height:1.45;color:var(--gold);max-width:340px}
+.ff-btns{display:flex;gap:8px;width:100%}
+.ff-btns .btn{flex:1 1 0;justify-content:center;padding:13px 6px;font-size:13.5px;border-radius:12px}
+.ff-btns .btn.primary{box-shadow:0 6px 16px rgba(36,87,245,.28)}
+.ff-wide .btn{flex:1 1 100%}
+.focus-fs.alarm{animation:ffAlarm .9s ease-in-out infinite}
+.focus-fs.alarm-soft{animation:ffAlarmSoft .9s ease-in-out 3}
+@keyframes ffAlarm{
+  0%,100%{border-color:rgba(217,45,32,0);box-shadow:inset 0 0 0 0 rgba(217,45,32,0)}
+  50%{border-color:var(--reject);box-shadow:inset 0 0 0 10px rgba(217,45,32,.40),inset 0 0 120px rgba(217,45,32,.30)}
+}
+@keyframes ffAlarmSoft{
+  0%,100%{border-color:rgba(217,45,32,0);box-shadow:inset 0 0 0 0 rgba(217,45,32,0)}
+  50%{border-color:rgba(217,45,32,.6);box-shadow:inset 0 0 0 6px rgba(217,45,32,.22)}
+}
+.focus-fs.alarm .ff-time{color:var(--reject)}
+
+/* 토스트 */
+.toast{
+  position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:#111827;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;
+  opacity:0;pointer-events:none;transition:all .2s ease;max-width:90vw;text-align:center;z-index:10003;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 도장 슬램 · 색종이 */
+.stamp-slam{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10002;pointer-events:none}
+.stamp-slam div{
+  width:190px;height:190px;border-radius:50%;border:7px solid var(--on);color:var(--on);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,253,248,.94);
+  font-weight:900;transform:rotate(-12deg);animation:slam .55s cubic-bezier(.2,2.2,.4,1) both;
+  box-shadow:0 20px 50px rgba(20,160,92,.35);
+}
+.stamp-slam .big{font-size:44px;line-height:1}
+.stamp-slam .small2{font-size:16px;margin-top:6px}
+@keyframes slam{0%{transform:scale(2.6) rotate(8deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(-12deg);opacity:1}}
+#confettiCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10001}
+
+/* 라이트박스 */
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:10004;display:none;align-items:center;justify-content:center}
+#lightbox.open{display:flex}
+#lightbox img{max-width:100vw;max-height:100dvh;object-fit:contain}
+#lightbox button{position:absolute;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:99px;width:48px;height:48px;font-size:24px;cursor:pointer}
+#lbPrev{left:10px}#lbNext{right:10px}#lbClose{top:14px;right:14px}
+#lbCount{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#fff;font-size:13px}
+
+/* ===== 초기 타이머판 강조 (촬영용 크기) ===== */
+.pomo-top .ph{font-size:13px}
+.pomo-top .pstate{font-size:11.5px}
+.alarmrow .alab{font-size:11.5px}
+.achip{font-size:12.5px;padding:7px 11px;min-height:36px}
+.pomo-presets{gap:8px;margin:10px 0 2px}
+.pchip{font-size:14px;padding:10px 4px;min-height:44px}
+.pomo-set{gap:8px;margin:10px 0 2px}
+.pomo-set .cbtn{font-size:14px;padding:10px 13px;min-height:44px;border-radius:12px}
+.pomo-set .cnum{font-size:20px;padding:6px 2px;flex:0 1 96px;width:96px}
+.pomo-set .cunit{font-size:13px}
+.pomo-hint{font-size:11.5px}
+.tt-wrap{margin:10px 0 0}
+.tt-dial{width:236px;height:236px;max-width:70vw}
+.pomo-time{font-size:clamp(46px,13vw,58px);line-height:1.05;margin-top:2px}
+.pomo-meta{font-size:13px;margin-bottom:8px}
+.pomo-menu .mlab{font-size:11.5px}
+.pomo-menu .minput{font-size:15px;padding:11px 12px}
+.mchip{font-size:12.5px;padding:7px 11px;min-height:34px}
+.pomo-btns{gap:8px;margin-top:8px}
+.pomo-btns .btn{font-size:15px;padding:13px 6px;min-height:48px;border-radius:12px;justify-content:center}
+.pomo-msg{font-size:12.5px;margin-top:9px}
+.ff-btns .btn{padding:14px 6px;font-size:15px;min-height:50px;border-radius:12px}
+
+@media(max-width:560px){
+  .wrap{padding:12px 12px calc(36px + env(safe-area-inset-bottom))}
+  .demobar-inner{padding:8px 12px}
+  .demobar-brand{font-size:13px}
+  .demobar .reset{font-size:12px;padding:7px 11px;min-height:36px}
+  .hero{padding:15px 14px 13px}
+  h1{font-size:20px}
+  .daysum{font-size:13px;gap:4px 6px}
+  .daysum b{font-size:17px}
+  .daynav{margin:10px 0 8px}
+  .daynav .dn-mid b{font-size:15px}
+  .tcard{padding:12px 12px}
+  .pomo-top .ph{font-size:12.5px}
+  .tt-dial{width:210px;height:210px}
+  .pomo-time{font-size:48px}
+  .pomo-btns .btn{font-size:14px}
+  .ff-time{font-size:56px}
+}
+@media(max-width:360px){
+  .pomo-btns .btn{font-size:12.5px;padding:12px 2px}
+  .pchip{font-size:12.5px}
+  .pomo-set .cbtn{padding:10px 9px}
+  .pomo-set .cnum{flex:0 1 76px;width:76px}
+}
+
+</style>
+</head>
+<body>
+<div class="demobar" id="demobar">
+  <div class="demobar-inner">
+    <div class="demobar-brand">MJ수학 완강랩 <span>도장판</span></div>
+    <div class="spacer"></div>
+    <button type="button" class="reset" id="resetBtn" title="처음 상태로 되돌리기">↺ 초기화</button>
+  </div>
+</div>
+
+<div class="wrap" id="app">
+  <main id="board"></main>
+</div>
+
+<div id="focusHost"></div>
+
+<div id="lightbox">
+  <img alt="인증 사진">
+  <button type="button" id="lbPrev" aria-label="이전">‹</button>
+  <button type="button" id="lbNext" aria-label="다음">›</button>
+  <button type="button" id="lbClose" aria-label="닫기">×</button>
+  <div id="lbCount"></div>
+</div>
+
+<div class="toast" id="toast2" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   MJ수학 완강랩 도장판 · 초기 타이머판 (촬영용)
+   - 12/13~12/17 초기판(맨 위 큰 뽀모도로 타이머 + 오늘의 일일과제 + 인증 사진) 재현
+   - 실제 운영 서버(Supabase/구글시트)와 연결하지 않는 완전 독립 메모리 데모
+   - 새로고침하거나 [↺ 초기화]를 누르면 처음 상태로 돌아갑니다.
+   - 학생 이름은 가명(김O성)으로만 표시합니다.
+   ============================================================ */
+const QS = new URLSearchParams(location.search);
+const FAST = QS.get("fast") === "1";
+const STUDENT = "김O성 (고3)";
+const DAY_KO = { 0: "일", 1: "월", 2: "화", 3: "수", 4: "목", 5: "금", 6: "토" };
+const ASSETS = ["assets/proof-1.webp", "assets/proof-2.webp", "assets/proof-3.webp"];
+const PRESETS = [[25, "25분"], [50, "50분"], [60, "1시간"], [120, "2시간"]];
+const CATS = [
+  { type: "교재", name: "미적분2 개념원리" },
+  { type: "교재", name: "확통 개념원리" },
+  { type: "교재", name: "미적분2 RPM" }
+];
+const TIMER_MIN_MIN = 1;
+const TIMER_MIN_MAX = 180;
+const TIMER_MENU_LEN = 40;
+const POMO_BREAK = 300; /* 5분 휴식 */
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function pad2(n) { return String(n).padStart(2, "0"); }
+function nowHM(d) { return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+function fmtClock(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  return pad2(Math.floor(s / 60)) + ":" + pad2(s % 60);
+}
+function fmtHM(min) {
+  min = Math.max(0, Math.round(min));
+  const h = Math.floor(min / 60), m = min % 60;
+  if (h <= 0) return m + "분";
+  return h + "시간" + (m ? " " + m + "분" : "");
+}
+function minsLabel(m) {
+  m = Math.max(0, Math.round(Number(m) || 0));
+  if (m < 60) return m + "분";
+  const h = Math.floor(m / 60), mm = m % 60;
+  return h + "시간" + (mm ? " " + mm + "분" : "");
+}
+
+/* ---------- 상태 (완전 독립 메모리) ---------- */
+function makeTimer() {
+  return {
+    phase: "idle", target: 1500, remain: 1500, running: false, focusSec: 0,
+    cycleStart: null, away: 0, awayPaused: false, menu: "", msg: "",
+    alarmActive: false, alarmSound: false
+  };
+}
+let state;
+function makeState() {
+  const now = new Date();
+  const aEnd = new Date(now.getTime() - 90 * 60000);
+  const aStart = new Date(aEnd.getTime() - 120 * 60000);
+  const bStart = new Date(now.getTime() - 80 * 60000);
+  return {
+    today: now,
+    goalMin: 300,          /* 오늘 목표 5시간 */
+    todayMin: 200,         /* 오늘 3시간 20분 진행 중 */
+    streakDays: 4,         /* 🔥 4일 연속 */
+    streakToday: false,
+    tasks: [
+      { id: "t1", title: "[미적분2] 개념원리 p154~176 모두 풀기", done: true },
+      { id: "t2", title: "[확통] 개념원리 p114~141 모두 풀기", done: true },
+      { id: "t3", title: "미적분2 RPM p38~39 오답 고치기", done: false },
+      { id: "t4", title: "[대수] 고3 자이스토리 Day 1 (A01~53)", done: false }
+    ],
+    photos: [
+      { id: "p1", url: ASSETS[0] },
+      { id: "p2", url: ASSETS[1] },
+      { id: "p3", url: ASSETS[2] }
+    ],
+    /* 오늘의 집중 기록 (합계 200분 = 3시간 20분) */
+    logs: [
+      { start: nowHM(aStart), end: nowHM(aEnd), menu: "확통 개념원리 p114~141", min: 120, away: 0 },
+      { start: nowHM(bStart), end: nowHM(now), menu: "미적분2 개념원리 p154~176", min: 80, away: 0 }
+    ],
+    memo: "미적분2 개념원리 p154~176 완료! 이어서 RPM 오답 정리 중",
+    dirty: false,
+    savedAt: nowHM(now),
+    photoSeq: 4,
+    timer: makeTimer()
+  };
+}
+function taskCounts() {
+  const total = state.tasks.length;
+  const done = state.tasks.filter(function (t) { return t.done; }).length;
+  return { total: total, done: done };
+}
+function todayFocusShow() {
+  return state.todayMin + Math.floor((state.timer.focusSec || 0) / 60);
+}
+
+/* ---------- 타이머 로직 ---------- */
+function timerLocked() {
+  const t = state.timer;
+  return !!(t.running || t.focusSec > 0);
+}
+function timerStateLabel() {
+  const t = state.timer;
+  if (t.phase === "break") return t.running ? "휴식 중" : "휴식 멈춤";
+  if (t.phase === "choice") return "목표 완료";
+  if (t.running) return "공부 중";
+  if (t.focusSec > 0) return "일시정지";
+  return "공부 시작 전";
+}
+function timeClass() {
+  const t = state.timer;
+  return t.phase === "break" ? " break" : (t.running ? "" : " idle");
+}
+function focusStateClass() {
+  const t = state.timer;
+  if (t.phase === "choice") return "done";
+  if (t.phase === "break") return "break";
+  if (t.running) return "focus";
+  return "pause";
+}
+function focusOpen() {
+  const t = state.timer;
+  return !!(t.running || t.focusSec > 0 || t.awayPaused || (t.phase && t.phase !== "idle"));
+}
+function captureTimerInputs() {
+  const t = state.timer;
+  const mi = document.getElementById("pomoMin");
+  if (mi && !timerLocked()) {
+    const raw = String(mi.value || "").trim();
+    if (raw) {
+      const n = Math.round(Number(raw));
+      if (isFinite(n)) {
+        const m = Math.max(TIMER_MIN_MIN, Math.min(TIMER_MIN_MAX, n));
+        t.target = m * 60;
+        t.remain = m * 60;
+      }
+    }
+  }
+  const mn = document.getElementById("pomoMenu");
+  if (mn) t.menu = String(mn.value || "").replace(/\s+/g, " ").trim().slice(0, TIMER_MENU_LEN);
+}
+function setTimerMinutes(v) {
+  const t = state.timer;
+  if (timerLocked()) return;
+  let m = Math.round(Number(v));
+  if (!isFinite(m)) return;
+  m = Math.max(TIMER_MIN_MIN, Math.min(TIMER_MIN_MAX, m));
+  t.target = m * 60;
+  t.remain = m * 60;
+  t.phase = "idle";
+  t.msg = "";
+  t.alarmActive = false;
+  renderAll();
+}
+function typeTimerMinutes(raw) {
+  const t = state.timer;
+  if (timerLocked()) return;
+  const s = String(raw == null ? "" : raw).trim();
+  if (!s) return;
+  const n = Math.round(Number(s));
+  if (!isFinite(n)) return;
+  const m = Math.max(TIMER_MIN_MIN, Math.min(TIMER_MIN_MAX, n));
+  t.target = m * 60;
+  t.remain = m * 60;
+  t.phase = "idle";
+  t.msg = "";
+  t.alarmActive = false;
+  syncTimerTime();
+}
+function syncTimerTime() {
+  const t = state.timer;
+  const el = document.getElementById("pomoTime");
+  if (el) {
+    el.textContent = fmtClock(t.phase === "choice" ? 0 : t.remain);
+    el.className = "pomo-time" + timeClass();
+  }
+  paintDial();
+  document.querySelectorAll(".pchip").forEach(function (ch) {
+    ch.classList.toggle("on", Number(ch.dataset.min) === Math.round(t.target / 60));
+  });
+  const st = document.getElementById("pomoState");
+  if (st) st.textContent = timerStateLabel();
+}
+function syncMenuChips() {
+  const cur = String(state.timer.menu || "");
+  document.querySelectorAll(".mchip").forEach(function (ch) {
+    const name = ch.dataset.menu || "";
+    ch.classList.toggle("on", !!name && cur.indexOf(name) >= 0);
+  });
+}
+function startTimer(how) {
+  const t = state.timer;
+  captureTimerInputs();
+  t.alarmActive = false;
+  if (t.alarmSound) unlockAudio();
+  if (how === "break") {
+    t.phase = "break"; t.remain = POMO_BREAK; t.cycleStart = new Date();
+  } else if (how === "next") {
+    t.phase = "focus"; t.remain = t.target; t.focusSec = 0; t.cycleStart = new Date();
+  } else if (t.phase === "break") {
+    /* 휴식 이어서 */
+  } else if (t.focusSec > 0 && t.remain > 0) {
+    t.phase = "focus";
+  } else {
+    t.phase = "focus"; t.remain = t.target; t.focusSec = 0; t.cycleStart = new Date();
+  }
+  t.running = true;
+  t.awayPaused = false;
+  t.msg = "";
+  requestWakeLock();
+  renderAll();
+}
+function pauseTimer(byAway) {
+  const t = state.timer;
+  if (!t.running) return;
+  t.running = false;
+  releaseWakeLock();
+  if (byAway) { t.away += 1; t.awayPaused = true; }
+  renderAll();
+}
+function bankFocus(secs) {
+  const t = state.timer;
+  const mins = Math.round((Number(secs) || 0) / 60);
+  if (mins < 1) return 0;
+  const now = new Date();
+  const startAt = t.cycleStart || new Date(now.getTime() - (Number(secs) || 0) * 1000);
+  const menu = String(t.menu || "").replace(/\s+/g, " ").trim().slice(0, TIMER_MENU_LEN);
+  state.logs.push({
+    start: nowHM(startAt), end: nowHM(now), menu: menu, min: mins, away: t.away || 0
+  });
+  state.todayMin += mins;
+  state.savedAt = nowHM(now);
+  t.away = 0;
+  return mins;
+}
+function cycleDone() {
+  const t = state.timer;
+  const wasBreak = t.phase === "break";
+  t.running = false;
+  releaseWakeLock();
+  if (!wasBreak) bankFocus(t.focusSec);
+  t.focusSec = 0;
+  t.phase = "choice";
+  t.remain = 0;
+  t.msg = wasBreak
+    ? "휴식 끝! 다음 목표를 시작해 볼까요?"
+    : "목표 시간 완료! 👏 오늘 도장판에 자동 저장했어요. 풀이 사진은 하루 마무리할 때 올려도 돼요.";
+  ringAlarm();
+  renderAll();
+  showToast(wasBreak ? "휴식 끝 — 다음 목표를 시작해 볼까요?" : "목표 시간 완료! 👏");
+  if (!wasBreak) checkGoalCelebrate();
+}
+function endTimer() {
+  const t = state.timer;
+  if (!t.running && !(t.focusSec > 0)) { showToast("타이머를 시작한 뒤 끝낼 수 있어요"); return; }
+  t.running = false;
+  releaseWakeLock();
+  let banked = 0;
+  if (t.phase === "focus") banked = bankFocus(t.focusSec);
+  t.phase = "idle";
+  t.remain = t.target;
+  t.focusSec = 0;
+  t.cycleStart = null;
+  t.away = 0;
+  t.alarmActive = false;
+  t.awayPaused = false;
+  t.msg = "수고했어요! 시간은 자동 저장됐어요. 풀이 사진은 오늘 마무리할 때 한꺼번에 올려도 돼요.";
+  renderAll();
+  if (banked > 0) showToast("집중 " + banked + "분 → 오늘 " + fmtHM(state.todayMin));
+  checkGoalCelebrate();
+}
+function pomoBoard() {
+  const t = state.timer;
+  t.alarmActive = false;
+  if (t.phase === "choice") {
+    t.phase = "idle";
+    t.remain = t.target;
+    t.focusSec = 0;
+    t.cycleStart = null;
+    t.away = 0;
+    t.msg = "";
+  }
+  renderAll();
+  showToast("도장판으로 돌아왔어요 · 오늘 기록은 저장됐어요");
+}
+let tickId = null;
+function tickTimer() {
+  const t = state.timer;
+  if (!t.running) return;
+  if (t.phase !== "focus" && t.phase !== "break") return;
+  const step = FAST ? 60 : 1;
+  t.remain -= step;
+  if (t.phase === "focus") t.focusSec += step;
+  if (t.remain <= 0) { t.remain = 0; cycleDone(); return; }
+  paintClock();
+}
+function paintClock() {
+  const t = state.timer;
+  const txt = fmtClock(t.remain);
+  const a = document.getElementById("pomoTime");
+  if (a) a.textContent = txt;
+  const b = document.getElementById("ffTime");
+  if (b) b.textContent = txt;
+  paintDial();
+  const mins = todayFocusShow() + "분";
+  const c = document.getElementById("pomoToday");
+  if (c) c.textContent = mins;
+  const d = document.getElementById("ffToday");
+  if (d) d.textContent = mins;
+}
+
+/* ---------- 타임타이머(빨간 원판) ---------- */
+const TT_C = 110;
+const TT_R = 86;
+function timerRatio() {
+  const t = state.timer;
+  if (t.phase === "choice") return 0;
+  const total = t.phase === "break" ? POMO_BREAK : (Number(t.target) || 0);
+  if (!total) return 0;
+  const r = (Number(t.remain) || 0) / total;
+  return Math.max(0, Math.min(1, r));
+}
+function ttSectorPath(ratio) {
+  const c = TT_C, r = TT_R;
+  const frac = Math.max(0, Math.min(1, Number(ratio) || 0));
+  if (frac <= 0.0005) return "";
+  if (frac >= 0.9995) {
+    return "M " + c + " " + (c - r) + " A " + r + " " + r + " 0 0 1 " + c + " " + (c + r) +
+      " A " + r + " " + r + " 0 0 1 " + c + " " + (c - r) + " Z";
+  }
+  const deg = frac * 360;
+  const rad = deg * Math.PI / 180;
+  const ex = (c + r * Math.sin(rad)).toFixed(2);
+  const ey = (c - r * Math.cos(rad)).toFixed(2);
+  return "M " + c + " " + c + " L " + c + " " + (c - r) + " A " + r + " " + r + " 0 " +
+    (deg > 180 ? 1 : 0) + " 1 " + ex + " " + ey + " Z";
+}
+function ttTicksHtml() {
+  let out = "";
+  const c = TT_C;
+  for (let i = 0; i < 60; i++) {
+    const major = i % 5 === 0;
+    const r1 = major ? 89 : 93, r2 = 100;
+    const rad = i * 6 * Math.PI / 180;
+    out += '<line class="tt-tick' + (major ? " major" : "") + '"' +
+      ' x1="' + (c + r1 * Math.sin(rad)).toFixed(1) + '" y1="' + (c - r1 * Math.cos(rad)).toFixed(1) + '"' +
+      ' x2="' + (c + r2 * Math.sin(rad)).toFixed(1) + '" y2="' + (c - r2 * Math.cos(rad)).toFixed(1) + '"/>';
+  }
+  return out;
+}
+function dialHtml(big) {
+  const t = state.timer;
+  const sectorId = big ? "ttSectorFs" : "ttSector";
+  return '<div class="tt-wrap' + (big ? " ff-wrap" : "") + '"><svg class="tt-dial' + (big ? " ff-dial" : "") + '"' +
+    (big ? "" : ' id="ttDial"') +
+    ' viewBox="0 0 220 220" role="img" aria-label="남은 시간을 원판으로 보여주는 시계">' +
+    '<circle class="tt-face" cx="110" cy="110" r="103"/>' +
+    '<circle class="tt-track" cx="110" cy="110" r="86"/>' +
+    '<path class="tt-sector' + (t.phase === "break" ? " break" : "") + '" id="' + sectorId + '" d="' + ttSectorPath(timerRatio()) + '"/>' +
+    ttTicksHtml() +
+    '<circle class="tt-hub" cx="110" cy="110" r="4.5"/>' +
+    '</svg></div>';
+}
+function paintDial() {
+  const phase = state.timer.phase;
+  ["ttSector", "ttSectorFs"].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.setAttribute("d", ttSectorPath(timerRatio()));
+    if (phase === "break") el.classList.add("break");
+    else el.classList.remove("break");
+  });
+}
+
+/* ---------- 소리 알람 ---------- */
+let ac = null;
+function audioCtx() {
+  try {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+    }
+    if (ac.state === "suspended") { try { ac.resume(); } catch (e) {} }
+    return ac;
+  } catch (e) { return null; }
+}
+function unlockAudio() {
+  const a = audioCtx();
+  if (!a) return;
+  try {
+    const o = a.createOscillator();
+    const g = a.createGain();
+    g.gain.value = 0.0001;
+    o.connect(g); g.connect(a.destination);
+    o.start();
+    o.stop(a.currentTime + 0.02);
+  } catch (e) {}
+}
+function playChime() {
+  const a = audioCtx();
+  if (!a) return;
+  const notes = [1046.5, 1318.5, 1568.0];
+  const start = a.currentTime + 0.03;
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < notes.length; i++) {
+      const at = start + round * 1.05 + i * 0.17;
+      const osc = a.createOscillator();
+      const gain = a.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(notes[i], at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.2, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.6);
+      osc.connect(gain); gain.connect(a.destination);
+      osc.start(at); osc.stop(at + 0.65);
+    }
+  }
+}
+function ringAlarm() {
+  const t = state.timer;
+  t.alarmActive = true;
+  const loud = !!t.alarmSound;
+  if (loud) playChime();
+  try {
+    if (navigator.vibrate) navigator.vibrate(loud ? [140, 80, 140] : [220, 120, 220, 120, 420]);
+  } catch (e) {}
+}
+let wakeLockObj = null;
+function requestWakeLock() {
+  try {
+    if (!navigator.wakeLock || !navigator.wakeLock.request) return;
+    navigator.wakeLock.request("screen").then(function (l) { wakeLockObj = l; }).catch(function () {});
+  } catch (e) {}
+}
+function releaseWakeLock() {
+  try { if (wakeLockObj && wakeLockObj.release) wakeLockObj.release(); } catch (e) {}
+  wakeLockObj = null;
+}
+
+/* ---------- 토스트 · 색종이 · 도장 ---------- */
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("toast2");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2400);
+}
+function confetti(count) {
+  const old = document.getElementById("confettiCanvas");
+  if (old) old.remove();
+  const c = document.createElement("canvas");
+  c.id = "confettiCanvas";
+  c.width = innerWidth; c.height = innerHeight;
+  document.body.appendChild(c);
+  const ctx = c.getContext("2d");
+  const colors = ["#2457f5", "#c2761a", "#14a05c", "#ef4444", "#f5b800"];
+  const parts = [];
+  for (let i = 0; i < (count || 120); i++) {
+    parts.push({
+      x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.4,
+      w: 6 + Math.random() * 7, h: 8 + Math.random() * 8,
+      vy: 2.4 + Math.random() * 3.4, vx: -1.6 + Math.random() * 3.2,
+      rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+      color: colors[i % colors.length]
+    });
+  }
+  const t0 = performance.now();
+  (function draw(now) {
+    ctx.clearRect(0, 0, c.width, c.height);
+    parts.forEach(function (p) {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    if (now - t0 < 2600) requestAnimationFrame(draw);
+    else c.remove();
+  })(t0);
+}
+function stampSlam(text) {
+  const old = document.querySelector(".stamp-slam");
+  if (old) old.remove();
+  const d = document.createElement("div");
+  d.className = "stamp-slam";
+  d.innerHTML = '<div><span class="big">✓</span><span class="small2">' + esc(text || "오늘 도장 완료!") + "</span></div>";
+  document.body.appendChild(d);
+  setTimeout(function () {
+    d.style.transition = "opacity .4s";
+    d.style.opacity = "0";
+    setTimeout(function () { d.remove(); }, 420);
+  }, 1700);
+}
+function checkGoalCelebrate() {
+  if (state.todayMin >= state.goalMin) celebrateStamp("오늘 도장 완료!");
+}
+function celebrateStamp(text) {
+  if (state.streakToday) return;
+  state.streakToday = true;
+  state.streakDays += 1;
+  renderAll();
+  confetti(150);
+  stampSlam(text || "오늘 도장 완료!");
+  showToast("🎉 오늘 도장 완료! 🔥 " + state.streakDays + "일 연속");
+}
+
+/* ================= 화면 그리기 ================= */
+function heroHtml() {
+  const c = taskCounts();
+  const achieved = state.todayMin >= state.goalMin;
+  const d = state.today;
+  const dateLine = d.getFullYear() + ". " + (d.getMonth() + 1) + ". " + d.getDate() + ". (" + DAY_KO[d.getDay()] + ")";
+  return '<div class="hero" id="hero">'
+    + '<div class="kicker">완강랩 · 하루 챌린지</div>'
+    + '<h1>' + esc(STUDENT) + ' <small>오늘의 도장판</small></h1>'
+    + '<div class="daysum" id="daysum">과제 <b id="dsTasks">' + (c.total ? c.done + "/" + c.total : "—") + '</b>'
+    + '<span class="sep">·</span>집중 <b id="dsHours">' + fmtHM(state.todayMin) + '</b> <em>/ 목표 ' + fmtHM(state.goalMin) + '</em>'
+    + (c.total && c.done === c.total ? '<span class="dchip">과제 완료 👏</span>' : '')
+    + (achieved ? '<span class="dchip">목표 달성</span>' : '')
+    + '<span class="dchip streak">🔥 ' + state.streakDays + '일 연속</span>'
+    + '</div>'
+    + '</div>'
+    + '<div class="daynav"><div class="dn-mid"><b>' + dateLine + '<span class="dn-today">오늘</span></b></div></div>';
+}
+function timerBtnsInner(t) {
+  if (t.phase === "choice") {
+    return '<button type="button" class="btn" data-act="break">☕ 5분 휴식</button>'
+      + '<button type="button" class="btn primary" data-act="next">▶ 다음 ' + minsLabel(Math.round(t.target / 60)) + '</button>';
+  }
+  return '<button type="button" class="btn primary" data-act="start"' + (t.running ? " disabled" : "") + '>'
+    + (t.focusSec > 0 ? "▶ 이어서" : "▶ 공부 시작") + '</button>'
+    + '<button type="button" class="btn" data-act="pause"' + (t.running ? "" : " disabled") + '>⏸ 멈춤</button>'
+    + '<button type="button" class="btn" data-act="end"' + (t.running || t.focusSec > 0 ? "" : " disabled") + '>■ 끝내기</button>';
+}
+function timerMsgInner(t) {
+  if (!t.msg) return "";
+  return '<div class="pomo-msg" id="pomoMsg">' + esc(t.msg)
+    + '<div class="msgrow"><button type="button" class="btn" data-act="ack">확인</button>'
+    + '<button type="button" class="btn photo" data-act="photo">📷 풀이 사진 올리기</button></div></div>';
+}
+function timerInnerHtml() {
+  const t = state.timer;
+  const locked = timerLocked();
+  const dis = locked ? " disabled" : "";
+  const mins = Math.max(TIMER_MIN_MIN, Math.min(TIMER_MIN_MAX, Math.round(t.target / 60)));
+  const chips = PRESETS.map(function (p) {
+    const on = Math.round(t.target / 60) === p[0];
+    return '<button type="button" class="pchip' + (on ? " on" : "") + '" data-act="preset" data-min="' + p[0] + '"' + dis + '>' + p[1] + '</button>';
+  }).join("");
+  const mchips = CATS.map(function (c) {
+    const on = String(t.menu || "").indexOf(c.name) >= 0;
+    return '<button type="button" class="mchip' + (on ? " on" : "") + '" data-act="menuPick" data-menu="' + esc(c.name) + '"' + dis + '>'
+      + (c.type === "인강" ? "🎬 " : "📕 ") + esc(c.name) + '</button>';
+  }).join("");
+  const alarmOn = !!t.alarmSound;
+  return '<div class="pomo-top"><span class="ph">🍅 집중 타이머</span>'
+    + '<span class="pstate" id="pomoState">' + timerStateLabel() + '</span><span class="spacer"></span>'
+    + '<span class="pstate">' + esc(STUDENT) + '</span></div>'
+    + '<div class="alarmrow"><span class="alab">끝날 때 알람</span>'
+    + '<button type="button" class="achip' + (!alarmOn ? " on" : "") + '" data-act="alarm" data-sound="0">🔕 무음 · 화면 깜빡</button>'
+    + '<button type="button" class="achip' + (alarmOn ? " on" : "") + '" data-act="alarm" data-sound="1">🔊 소리 알람</button></div>'
+    + '<div class="pomo-presets">' + chips + '</div>'
+    + '<div class="pomo-set">'
+    + '<button type="button" class="cbtn" data-act="step" data-delta="-1"' + dis + '>−1분</button>'
+    + '<input class="cnum" id="pomoMin" type="number" inputmode="numeric" min="1" max="180" step="1" value="' + mins + '"' + dis + ' aria-label="공부할 시간(분) 직접 설정">'
+    + '<span class="cunit">분</span>'
+    + '<button type="button" class="cbtn" data-act="step" data-delta="1"' + dis + '>+1분</button>'
+    + '</div>'
+    + (locked ? "" : '<div class="pomo-hint">1~180분까지 1분 단위로 직접 맞출 수 있어요</div>')
+    + dialHtml(false)
+    + '<div class="pomo-time' + timeClass() + '" id="pomoTime">' + fmtClock(t.phase === "choice" ? 0 : t.remain) + '</div>'
+    + '<div class="pomo-meta">오늘 집중 <b id="pomoToday">' + todayFocusShow() + '분</b> · 이탈 <span id="pomoAway">' + t.away + '</span>회</div>'
+    + '<div class="pomo-menu"><span class="mlab">이번 시간 공부 메뉴 <em>(선택 · 비워도 시작돼요)</em></span>'
+    + '<input class="minput" id="pomoMenu" type="text" maxlength="' + TIMER_MENU_LEN + '"' + dis + ' placeholder="예: 수1 쎈 p.30~40 / 인강 3강" value="' + esc(t.menu) + '">'
+    + (mchips ? '<div class="mchips">' + mchips + '</div>' : '')
+    + '</div>'
+    + '<div class="pomo-btns" id="pomoBtns">' + timerBtnsInner(t) + '</div>'
+    + timerMsgInner(t);
+}
+function focusLogHtml() {
+  const logs = state.logs || [];
+  if (!logs.length) return "";
+  const lines = logs.map(function (l) {
+    return "⏱ " + esc(l.start) + "~" + esc(l.end) + " · "
+      + (l.menu ? '<b class="fmenu">[' + esc(l.menu) + ']</b> · ' : "")
+      + "총 " + l.min + "분 · 이탈 " + (l.away || 0) + "회";
+  });
+  return '<div class="row flog-row"><span class="flog">' + lines.join("<br>") + '</span></div>';
+}
+function timerCardHtml() {
+  const t = state.timer;
+  return '<div class="tcard" data-dcard="timer">'
+    + '<div class="dc-h"><span class="dc-t">⏱️ 오늘의 집중 타이머</span><span class="tcount" id="tHours">' + fmtHM(state.todayMin) + '</span></div>'
+    + '<div class="pomo' + (t.alarmActive ? (t.alarmSound ? " alarm-soft" : " alarm") : "") + '" id="pomo">'
+    + timerInnerHtml()
+    + '</div>'
+    + '<div class="flog-host">' + focusLogHtml() + '</div>'
+    + '</div>';
+}
+function taskCardHtml() {
+  const c = taskCounts();
+  return '<div class="tcard today" data-dcard="tasks">'
+    + '<div class="dc-h"><span class="dc-t">📋 오늘의 일일과제</span>'
+    + '<span class="tcount' + (c.total && c.done === c.total ? " all" : "") + '" id="dcount">' + c.done + "/" + c.total + '</span></div>'
+    + '<div class="tlist">' + state.tasks.map(function (t) {
+      return '<div class="titem' + (t.done ? " done" : "") + '"><label>'
+        + '<input type="checkbox" data-task="' + esc(t.id) + '"' + (t.done ? " checked" : "") + '>'
+        + '<span class="ttext">' + esc(t.title) + '</span></label></div>';
+    }).join("") + '</div>'
+    + '</div>';
+}
+function savebarInner() {
+  if (state.dirty) {
+    return '<span class="sync warn">저장하지 않은 변경사항이 있어요</span>'
+      + '<button type="button" class="btn primary savebtn dirty" data-act="saveDay">저장하기</button>';
+  }
+  return '<span class="sync ok">✓ 저장됨 · ' + esc(state.savedAt) + '</span>'
+    + '<button type="button" class="btn savebtn" disabled>저장 완료</button>';
+}
+function photoCardHtml() {
+  const total = state.photos.length;
+  const thumbs = state.photos.map(function (p, i) {
+    return '<span class="thumbwrap"><button type="button" class="thumbbtn" data-photo-open="' + esc(p.url) + '" aria-label="인증 사진 크게 보기">'
+      + '<img class="thumb" src="' + esc(p.url) + '" alt="인증 사진" loading="lazy"></button>'
+      + '<button type="button" class="rmbtn" data-act="rmPhoto" data-idx="' + i + '" aria-label="사진 빼기">✕</button></span>';
+  }).join("");
+  const sample = ASSETS.map(function (u, i) {
+    return '<button type="button" class="sample-thumb" data-act="addSample" data-url="' + u + '" aria-label="샘플 사진 ' + (i + 1) + ' 올리기"><img src="' + u + '" alt=""></button>';
+  }).join("");
+  return '<div class="tcard" data-dcard="photo">'
+    + '<div class="dc-h"><span class="dc-t">📷 오늘의 인증 사진 &amp; 한 줄 메모</span><span class="tcount">' + total + '장</span></div>'
+    + '<div class="row row-photo"><div class="thumbs">' + thumbs + '</div>'
+    + (total ? '<span class="sync ok">사진 ' + total + '장 저장됨</span>' : '<span class="readonly">📷 그날 인증 사진을 올려 주세요</span>')
+    + '<label class="btn photo">📷 ' + (total ? "사진 더 고르기" : "사진 고르기") + '<input type="file" accept="image/*" multiple id="photoInput"></label>'
+    + '<div class="sample-row"><span class="lbl">샘플:</span>' + sample + '</div>'
+    + '<div class="phint">💡 독서실·스카에서는 무음 카메라 앱으로 찍어 앨범에서 고르거나, 나올 때 한꺼번에 올려도 돼요.</div>'
+    + '</div>'
+    + '<div class="row"><input class="memo" id="memoInput" type="text" maxlength="120" placeholder="한 줄 메모 (선택)" value="' + esc(state.memo) + '"></div>'
+    + '<div class="savebar" id="savebar">' + savebarInner() + '</div>'
+    + '</div>';
+}
+function focusBtnsHtml(t) {
+  if (t.phase === "choice") {
+    return '<div class="ff-btns">'
+      + '<button type="button" class="btn" data-act="break">☕ 5분 휴식</button>'
+      + '<button type="button" class="btn primary" data-act="next">▶ 다음 ' + minsLabel(Math.round(t.target / 60)) + '</button>'
+      + '</div>'
+      + '<div class="ff-btns ff-wide"><button type="button" class="btn ghost" data-act="board">✓ 확인 · 도장판으로</button></div>';
+  }
+  const main = t.running
+    ? '<button type="button" class="btn" data-act="pause">⏸ 멈춤</button>'
+    : '<button type="button" class="btn primary" data-act="start">▶ 이어하기</button>';
+  return '<div class="ff-btns">' + main
+    + '<button type="button" class="btn danger" data-act="end">■ ' + (t.phase === "break" ? "휴식 끝내기" : "끝내기") + '</button></div>';
+}
+function focusHtml() {
+  const t = state.timer;
+  const sc = focusStateClass();
+  const blink = t.alarmActive ? (t.alarmSound ? " alarm-soft" : " alarm") : "";
+  const tcls = t.phase === "break" ? " break" : (t.phase === "choice" ? " done" : (t.running ? "" : " idle"));
+  const menu = String(t.menu || "").trim();
+  return '<div class="focus-fs' + (sc === "break" ? " is-break" : (sc === "done" ? " is-done" : "")) + blink + '" id="focusFs">'
+    + '<div class="ff-inner">'
+    + '<div class="ff-top"><span class="ff-name">' + esc(STUDENT) + '</span>'
+    + '<span class="ff-state ' + sc + '">' + timerStateLabel() + '</span>'
+    + '<button type="button" class="ff-alarm" data-act="alarm" data-sound="' + (t.alarmSound ? "0" : "1") + '">'
+    + (t.alarmSound ? "🔊 소리 알람" : "🔕 무음 · 화면 깜빡") + '</button></div>'
+    + (menu ? '<div class="ff-menu">📖 ' + esc(menu) + '</div>' : "")
+    + dialHtml(true)
+    + '<div class="ff-time' + tcls + '" id="ffTime">' + fmtClock(t.phase === "choice" ? 0 : t.remain) + '</div>'
+    + '<div class="ff-meta">오늘 집중 <b id="ffToday">' + todayFocusShow() + '분</b> · 이탈 <span id="ffAway">' + t.away + '</span>회</div>'
+    + (t.msg ? '<div class="ff-msg">' + esc(t.msg) + '</div>' : "")
+    + focusBtnsHtml(t)
+    + '</div></div>';
+}
+function renderFocus() {
+  const host = document.getElementById("focusHost");
+  if (!focusOpen()) {
+    if (host.firstChild) host.innerHTML = "";
+    document.body.classList.remove("fs-lock");
+    return;
+  }
+  host.innerHTML = focusHtml();
+  document.body.classList.add("fs-lock");
+  paintDial();
+}
+function renderAll() {
+  document.getElementById("board").innerHTML = heroHtml() + timerCardHtml() + taskCardHtml() + photoCardHtml();
+  renderFocus();
+}
+function paintSavebar() {
+  const el = document.getElementById("savebar");
+  if (el) el.innerHTML = savebarInner();
+}
+
+/* ================= 사진 ================= */
+function readAndCompress(file) {
+  return new Promise(function (resolve, reject) {
+    const reader = new FileReader();
+    reader.onerror = function () { reject(new Error("read")); };
+    reader.onload = function () {
+      const img = new Image();
+      img.onerror = function () { reject(new Error("img")); };
+      img.onload = function () {
+        const max = 900;
+        const sc = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * sc);
+        c.height = Math.round(img.height * sc);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+async function handleFiles(files) {
+  const arr = Array.prototype.slice.call(files || []).slice(0, 4);
+  if (!arr.length) return;
+  let ok = 0;
+  for (let i = 0; i < arr.length; i++) {
+    try {
+      const url = await readAndCompress(arr[i]);
+      state.photos.push({ id: "p" + (state.photoSeq++), url: url });
+      ok++;
+    } catch (e) {}
+  }
+  if (ok) { state.dirty = true; renderAll(); showToast("📷 사진 " + ok + "장을 올렸어요"); }
+}
+function addPhotoUrl(url) {
+  state.photos.push({ id: "p" + (state.photoSeq++), url: url });
+  state.dirty = true;
+  renderAll();
+  showToast("📷 사진 1장을 올렸어요");
+}
+const LB = { urls: [], idx: 0 };
+function openLightbox(url) {
+  LB.urls = state.photos.map(function (p) { return p.url; });
+  if (!LB.urls.length) LB.urls = [url];
+  LB.idx = Math.max(0, LB.urls.indexOf(url));
+  lbShow();
+  document.getElementById("lightbox").classList.add("open");
+}
+function lbShow() {
+  const box = document.getElementById("lightbox");
+  box.querySelector("img").src = LB.urls[LB.idx];
+  document.getElementById("lbCount").textContent = (LB.idx + 1) + " / " + LB.urls.length + " · 좌우로 넘겨보세요";
+}
+function lbStep(d) {
+  if (!LB.urls.length) return;
+  LB.idx = (LB.idx + d + LB.urls.length) % LB.urls.length;
+  lbShow();
+}
+function closeLightbox() {
+  document.getElementById("lightbox").classList.remove("open");
+}
+
+/* ================= 초기화 ================= */
+function doReset() {
+  state = makeState();
+  closeLightbox();
+  renderAll();
+  window.scrollTo({ top: 0 });
+  showToast("↺ 처음 상태로 되돌렸어요");
+}
+
+/* ================= 이벤트 ================= */
+document.addEventListener("click", function (ev) {
+  const target = ev.target;
+  if (!target || !target.closest) return;
+
+  if (target.closest("#resetBtn")) { doReset(); return; }
+  const photoOpen = target.closest("[data-photo-open]");
+  if (photoOpen) { openLightbox(photoOpen.getAttribute("data-photo-open")); return; }
+  if (target.closest("#lbClose") || target.id === "lightbox") { closeLightbox(); return; }
+  if (target.closest("#lbPrev")) { lbStep(-1); return; }
+  if (target.closest("#lbNext")) { lbStep(1); return; }
+
+  const actEl = target.closest("[data-act]");
+  if (!actEl) return;
+  const act = actEl.getAttribute("data-act");
+
+  if (act === "preset") {
+    captureTimerInputs();
+    setTimerMinutes(parseInt(actEl.dataset.min, 10));
+    return;
+  }
+  if (act === "step") {
+    captureTimerInputs();
+    setTimerMinutes(Math.round(state.timer.target / 60) + (parseInt(actEl.dataset.delta, 10) || 0));
+    return;
+  }
+  if (act === "menuPick") {
+    if (timerLocked()) return;
+    captureTimerInputs();
+    const picked = actEl.dataset.menu || "";
+    state.timer.menu = (String(state.timer.menu || "") === picked) ? "" : picked.slice(0, TIMER_MENU_LEN);
+    renderAll();
+    return;
+  }
+  if (act === "alarm") {
+    state.timer.alarmSound = actEl.dataset.sound === "1";
+    if (state.timer.alarmSound) unlockAudio();
+    renderAll();
+    showToast(state.timer.alarmSound
+      ? "🔊 소리 알람 — 타이머가 끝나면 차임이 울려요"
+      : "🔕 무음 알람 — 타이머가 끝나면 화면이 깜빡여요");
+    return;
+  }
+  if (act === "start") {
+    startTimer("resume");
+    showToast("공부 시작 — 다른 창으로 나가면 자동으로 멈춰요");
+    return;
+  }
+  if (act === "pause") {
+    pauseTimer(false);
+    showToast("타이머를 멈췄어요");
+    return;
+  }
+  if (act === "end") { endTimer(); return; }
+  if (act === "break") { startTimer("break"); showToast("5분 휴식 — 화면을 내려놓고 쉬어요"); return; }
+  if (act === "next") { startTimer("next"); return; }
+  if (act === "board") { pomoBoard(); return; }
+  if (act === "ack") {
+    state.timer.alarmActive = false;
+    state.timer.msg = "";
+    renderAll();
+    return;
+  }
+  if (act === "photo") {
+    const pi = document.getElementById("photoInput");
+    if (pi) pi.click();
+    return;
+  }
+  if (act === "rmPhoto") {
+    const i = parseInt(actEl.dataset.idx, 10);
+    if (i >= 0 && i < state.photos.length) {
+      state.photos.splice(i, 1);
+      state.dirty = true;
+      renderAll();
+      showToast("사진을 뺐어요");
+    }
+    return;
+  }
+  if (act === "addSample") {
+    addPhotoUrl(actEl.dataset.url);
+    return;
+  }
+  if (act === "saveDay") {
+    state.dirty = false;
+    state.savedAt = nowHM(new Date());
+    renderAll();
+    showToast("✓ 저장됐어요");
+    return;
+  }
+});
+
+document.addEventListener("change", function (ev) {
+  const t = ev.target;
+  if (!t || !t.matches) return;
+  if (t.matches("input[data-task]")) {
+    const task = state.tasks.filter(function (x) { return x.id === t.dataset.task; })[0];
+    if (!task) return;
+    task.done = !!t.checked;
+    renderAll();
+    const c = taskCounts();
+    const allDone = c.total > 0 && c.done === c.total;
+    if (allDone) celebrateStamp("오늘 도장 완료!");
+    else showToast(task.done ? "✅ 과제를 완료했어요" : "↩ 다시 미완료로 바꿨어요");
+    return;
+  }
+  if (t.id === "photoInput") { handleFiles(t.files); return; }
+  if (t.id === "pomoMin") {
+    captureTimerInputs();
+    const v = parseInt(t.value, 10);
+    if (!isNaN(v)) setTimerMinutes(v); else renderAll();
+    return;
+  }
+});
+
+document.addEventListener("input", function (ev) {
+  const t = ev.target;
+  if (!t || !t.id) return;
+  if (t.id === "memoInput") {
+    state.memo = t.value;
+    if (!state.dirty) state.dirty = true;
+    paintSavebar();
+    return;
+  }
+  if (t.id === "pomoMenu") {
+    state.timer.menu = String(t.value || "").replace(/\s+/g, " ").trim().slice(0, TIMER_MENU_LEN);
+    syncMenuChips();
+    return;
+  }
+  if (t.id === "pomoMin") { typeTimerMinutes(t.value); return; }
+});
+
+document.addEventListener("keydown", function (ev) {
+  if (ev.key === "Escape") closeLightbox();
+});
+
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) {
+    if (state.timer.running) pauseTimer(true);
+    return;
+  }
+  if (state.timer.awayPaused) {
+    state.timer.awayPaused = false;
+    state.timer.msg = "다른 창으로 이동해 타이머가 일시정지되었습니다 — 이어서 눌러 주세요";
+    renderAll();
+    showToast("다른 창으로 이동해 타이머가 일시정지되었습니다");
+  }
+});
+window.addEventListener("pagehide", function () {
+  if (state.timer.running) pauseTimer(true);
+});
+
+/* ================= 시작 ================= */
+state = makeState();
+renderAll();
+tickId = setInterval(tickTimer, 1000);
+
+</script>
+</body>
+</html>
