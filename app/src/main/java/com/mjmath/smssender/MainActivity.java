@@ -146,7 +146,8 @@ handleShareIntent(intent);
 }
 }
 
-@Overrideprotected void onSaveInstanceState(@NonNull Bundle outState) {
+@Override
+  protected void onSaveInstanceState(@NonNull Bundle outState) {
 super.onSaveInstanceState(outState);
 ArrayList<String> names = new ArrayList<>();
 ArrayList<String> phones = new ArrayList<>();
