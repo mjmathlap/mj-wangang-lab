@@ -64,8 +64,8 @@ android:textColor="@color/white"
 android:textSize="14sp"
 app:backgroundTint="@color/navy"
 app:cornerRadius="12dp"
-app:insetTop="0dp"
-app:insetBottom="0dp" />
+android:insetTop="0dp"
+android:insetBottom="0dp" />
 
 <com.google.android.material.button.MaterialButton
 android:id="@+id/clearButton"
@@ -77,8 +77,8 @@ android:text="지우기"
 android:textColor="@color/navy"
 android:textSize="14sp"
 app:cornerRadius="12dp"
-app:insetTop="0dp"
-app:insetBottom="0dp"
+android:insetTop="0dp"
+android:insetBottom="0dp"
 app:strokeColor="#CBD5E1" />
 </LinearLayout>
 
@@ -177,8 +177,8 @@ android:textSize="16sp"
 android:textStyle="bold"
 app:backgroundTint="@color/navy"
 app:cornerRadius="14dp"
-app:insetTop="0dp"
-app:insetBottom="0dp" />
+android:insetTop="0dp"
+android:insetBottom="0dp" />
 </LinearLayout>
 
 </LinearLayout>
